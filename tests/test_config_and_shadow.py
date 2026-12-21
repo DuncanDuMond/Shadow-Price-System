@@ -15,7 +15,7 @@ def raw_config() -> dict:
     ]
     return {
         "run_mode": "research",
-        "data": {"providers": {"p": {"kind": "csv", "path": "unused.csv"}, "m": {"kind": "csv", "path": "unused.csv"}},
+        "data": {"providers": {"p": {"kind": "csv", "path": "unused.csv", "bar_timestamp": "end"}, "m": {"kind": "csv", "path": "unused.csv"}},
                  "instruments": [
                      {"symbol": "GOLD", "provider": "p", "contract_multiplier": 100},
                      {"symbol": "SILVER", "provider": "p", "contract_multiplier": 5000},
@@ -30,6 +30,18 @@ class ConfigurationAndShadowTests(unittest.TestCase):
         raw = raw_config()
         raw["shadow_model"]["anchors"]["GOLD"][0]["validated"] = False
         with self.assertRaises(ConfigError):
+            settings_from_dict(raw).validate_for_analysis()
+
+    def test_false_string_does_not_activate_anchor(self) -> None:
+        raw = raw_config()
+        raw["shadow_model"]["anchors"]["GOLD"][0]["validated"] = "false"
+        with self.assertRaises(ConfigError):
+            settings_from_dict(raw).validate_for_analysis()
+
+    def test_price_provider_requires_timestamp_contract(self) -> None:
+        raw = raw_config()
+        raw["data"]["providers"]["p"].pop("bar_timestamp", None)
+        with self.assertRaisesRegex(ConfigError, "bar_timestamp"):
             settings_from_dict(raw).validate_for_analysis()
 
     def test_shadow_price_is_anchor_ratio(self) -> None:

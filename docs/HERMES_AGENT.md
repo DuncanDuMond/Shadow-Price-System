@@ -3,7 +3,7 @@
 ## Scope
 
 `agents/shadow-price` is a provider-neutral Hermes profile distribution. It contains
-the agent's SOUL, a metals research skill, and a distribution manifest. It ships no
+the agent's SOUL, three metals research skills, and a distribution manifest. It ships no
 credentials, market data, historical anchors, scheduled jobs, broker integration,
 or machine-specific launch paths. Local model/tool/MCP settings are configured
 through Hermes CLI and preserved when the distribution is updated.
@@ -30,10 +30,10 @@ No configuration file is shipped; the following setup is required before use.
 
 Configure your chosen model/provider with `hermes -p shadow-price model` and the
 profile-specific login flow if needed. Where OpenAI Codex authentication is already
-available through Hermes' supported runtime, these are the settings used locally:
+available through Hermes' supported runtime, these are examples only; select a supported model for your account:
 
 ```text
-hermes -p shadow-price config set model.default gpt-6.1-sol
+hermes -p shadow-price config set model.default YOUR_SUPPORTED_MODEL
 hermes -p shadow-price config set model.provider openai-codex
 ```
 
@@ -50,12 +50,14 @@ hermes -p shadow-price config set terminal.cwd C:/path/to/Shadow-Price-System
 hermes -p shadow-price mcp add shadow_price --command C:/path/to/Shadow-Price-System/.venv/Scripts/python.exe --args -m tdv_metals.cli --config C:/path/to/Shadow-Price-System/config.example.json mcp-serve
 ```
 
-Confirm the six discovered tools at the CLI prompt. On POSIX replace the Python
+Confirm the six domain tools at the CLI prompt. On POSIX replace the Python
 executable path with `/absolute/path/to/Shadow-Price-System/.venv/bin/python`.
 The example configuration supports the stateless calculator and demo but **cannot
 produce real research snapshots** until anchors and data providers are supplied.
-It does not fetch data when the MCP server starts. Storage/cache initialization
-may create ignored local files; read-only hints are not a filesystem sandbox.
+MCP startup does not fetch data or initialize the application cache or schema.
+Reads use SQLite `mode=ro`; a missing database returns `NO_SNAPSHOT`. An invalid
+or unreadable database is an error, not an empty result. Read-only annotations
+are not a filesystem sandbox. The API and maintenance CLI remain separate writers.
 
 For real data, configure a separate local JSON/YAML file and reconnect the MCP
 server using that absolute config path. Relative data/cache paths use the server
@@ -87,11 +89,19 @@ or schedule a Bot Mode routine.
 | `synthetic_walkthrough` | Explicitly synthetic demonstration; never live market data |
 | `integration_status` | Local optional-package metadata and Qlib deferral; no SDK imports or provider calls |
 
-The host may add a server prefix to these names. The agent discovers exact names.
+Hosts may prefix the six tools or add generic resource/prompt helpers. A host
+showing ten entries may include four such helpers; verify names, not counts.
 Tools do not place/cancel orders, fetch providers or write backtests. Web retrieval,
 when configured, can help check sources but cannot confer data rights or prove
-financial claims by itself. Terminal/file tools are not enabled in the local setup;
-SOUL is an instruction boundary, not a security sandbox.
+financial claims by itself. SOUL is an instruction boundary, not a security sandbox.
+
+Do not infer platform permissions from `toolsets` alone. Check
+`hermes -p shadow-price tools --summary` and `hermes -p shadow-price tools list --platform api_server`,
+then verify the actual tools in a fresh session on each channel. A local review
+found terminal, file and code execution enabled on CLI, Telegram, Discord and
+API despite the example toolset setting. Restrict per platform via
+`hermes -p shadow-price tools` as appropriate; use OS isolation for a hard boundary. Do not
+assume an existing chat reloads just because a command succeeds.
 
 ## Calculation input contract
 
@@ -136,10 +146,17 @@ not establish freshness. Rankings do not predict returns or authorize trades.
 
 ## Maintenance and verification
 
-Distribution 1.1.0 adds [historical anchor research](HISTORICAL_ANCHORS.md) and
+Distribution 1.2.0 ships `metals-source-verification` and `metals-snapshot-review`
+alongside `shadow-price-research`. Back up and compare SOUL, distribution.yaml
+and those skills before updating. Review `hermes profile info shadow-price` and
+the recorded source before using `profile update`; do not use `--force-config`.
+Verify skill contents and run `hermes -p shadow-price mcp test shadow_price`
+again afterward. Reopen the session to load fresh instructions and MCP code.
+
+Distribution 1.1.0 added [historical anchor research](HISTORICAL_ANCHORS.md) and
 [optional integration guidance](INTEGRATIONS.md). All six historical candidates
 remain unvalidated: their source values do not establish a comparable monetary-
-base splice or exact dates. They are not loaded into active config. Riskfolio and
+base splice or daily dates. They are not loaded into active config. Riskfolio and
 OpenBB remain opt-in; Nautilus is an offline bar-conversion bridge, not a trading
 engine. Qlib remains deferred until a concrete ML research objective is defined.
 `integration_status` only inspects local distribution metadata; the restricted
@@ -147,12 +164,12 @@ profile cannot install packages, fetch through OpenBB or run allocation/engine
 workflows through that tool.
 
 ```text
-python -m unittest discover -s tests -v
-python -m ruff check src/tdv_metals/shadow.py src/tdv_metals/config.py src/tdv_metals/mcp_server.py tests/test_agent_calculator.py
+python -m pytest -rs
+python -m ruff check src tests
 hermes profile update shadow-price -y
 ```
 
-`profile update` refreshes SOUL and the skill from the recorded local distribution
+`profile update` refreshes SOUL and the shipped skills from the recorded local distribution
 source, preserving user-local settings and history. It does not pull this code
 checkout automatically; review/pull repository updates separately. Recreate or
 reconfigure the MCP launch command if the checkout/environment moves.
@@ -166,9 +183,7 @@ was copied. Hermes setup was checked against the installed CLI and official docs
 - [Hermes profiles](https://hermes-agent.nousresearch.com/docs/user-guide/profiles)
 - [Hermes profile distributions](https://hermes-agent.nousresearch.com/docs/user-guide/profile-distributions)
 - [Hermes MCP configuration reference](https://hermes-agent.nousresearch.com/docs/reference/mcp-config-reference)
-- [Hermes MCP configuration reference](https://hermes-agent.nousresearch.com/docs/reference/mcp-config-reference)
-- [Hermes MCP configuration reference](https://hermes-agent.nousresearch.com/docs/reference/mcp-config-reference)
-- [Hermes MCP configuration](https://hermes-agent.nousresearch.com/docs/reference/mcp-config-reference)
+- [Hermes configuration](https://hermes-agent.nousresearch.com/docs/user-guide/configuration)
 
 No fresh commodity quotes or independently verified historical monetary anchors
 were acquired as part of profile installation. Real-market calculations remain

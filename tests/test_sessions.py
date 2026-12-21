@@ -75,7 +75,7 @@ class SessionTests(unittest.TestCase):
 
     def test_rejects_naive_datetime_and_invalid_config(self) -> None:
         with self.assertRaisesRegex(ValueError, "timezone aware"):
-            session_status(datetime(2026, 1, 12), _calendar())  # noqa: DTZ001 - intentional naive input
+            session_status(datetime(2026, 1, 12), _calendar())  # intentional naive input
         invalid = _calendar()
         invalid["timezone"] = "Not/AnIanaZone"
         with self.assertRaisesRegex(ValueError, "unknown IANA timezone"):

@@ -3,9 +3,9 @@
   "storage": {"sqlite_path": "data/tdv_metals.sqlite3", "cache_dir": "cache", "cache_ttl_minutes": 120},
   "data": {
     "providers": {
-      "gold_csv": {"kind": "csv", "path": "data/gold.csv"},
-      "silver_csv": {"kind": "csv", "path": "data/silver.csv"},
-      "copper_csv": {"kind": "csv", "path": "data/copper.csv"},
+      "gold_csv": {"kind": "csv", "path": "data/gold.csv", "bar_timestamp": "end"},
+      "silver_csv": {"kind": "csv", "path": "data/silver.csv", "bar_timestamp": "end"},
+      "copper_csv": {"kind": "csv", "path": "data/copper.csv", "bar_timestamp": "end"},
       "money_csv": {"kind": "csv", "path": "data/monetary_base.csv"},
       "dxy_csv": {"kind": "csv", "path": "data/dxy.csv"},
       "real_yield_csv": {"kind": "csv", "path": "data/real_yield.csv"}
@@ -20,6 +20,7 @@
   },
   "shadow_model": {
     "aggregation": "mean",
+    "max_base_age_days": 62,
     "anchors": {
       "GOLD": [
         {"id": "fed_foundation", "label": "Fill with verified anchor", "base_date": "1913-12-31", "base_monetary_base": null, "base_metal_price": null, "source_url": "https://example.org/replace", "validated": false},

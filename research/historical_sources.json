@@ -70,10 +70,12 @@
       "id": 6,
       "url": "https://www.nber.org/system/files/chapters/c11404/c11404.pdf",
       "title": "Friedman and Schwartz (1982), The Basic Data",
+      "period_rechecked": "2026-12-20",
+      "locator": "Table 4.8, column 10, rows 1913 and 1945; source notes, United States High-Powered Money",
       "accessed": "2026-10-27",
       "quotes": [
         "The basic series as well as a series for high-powered money are given in the appendix to this chapter (sec. 4.4), which also gives detailed references to sources.",
-        "All annual averages are centered on 30 June."
+        "These are annual averages, centered on 30 June, of quarterly figures, 1867–1907, and of monthly data thereafter."
       ]
     },
     {

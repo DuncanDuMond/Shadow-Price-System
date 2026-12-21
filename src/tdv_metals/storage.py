@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -50,9 +50,7 @@ class ResearchStore:
             return int(cursor.lastrowid)
 
     def latest_snapshot(self) -> dict[str, Any] | None:
-        with self._connection() as connection:
-            row = connection.execute("SELECT payload_json FROM snapshots ORDER BY id DESC LIMIT 1").fetchone()
-        return json.loads(row[0]) if row else None
+        return read_latest_snapshot(self.path)
 
     def save_backtest(self, symbol: str, payload: dict[str, Any]) -> int:
         with self._connection() as connection:
@@ -61,3 +59,13 @@ class ResearchStore:
                 (datetime.now(timezone.utc).isoformat(), symbol, json.dumps(payload, default=str, allow_nan=False)),
             )
             return int(cursor.lastrowid)
+
+
+def read_latest_snapshot(path: str | Path) -> dict[str, Any] | None:
+    """Read an existing research database without initializing the application."""
+    database = Path(path).resolve()
+    if not database.exists():
+        return None
+    with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as connection:
+        row = connection.execute("SELECT payload_json FROM snapshots ORDER BY id DESC LIMIT 1").fetchone()
+    return json.loads(row[0]) if row else None

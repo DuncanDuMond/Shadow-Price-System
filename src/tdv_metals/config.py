@@ -39,6 +39,7 @@ class ProviderConfig:
     symbol_map: dict[str, str] = field(default_factory=dict)
     expiration: str | None = None
     interval: str = "1d"
+    bar_timestamp: Literal["start", "end"] | None = None
 
 
 @dataclass(frozen=True)
@@ -104,6 +105,11 @@ class Anchor:
 class ShadowModelConfig:
     anchors: dict[str, tuple[Anchor, ...]]
     aggregation: Literal["mean", "median"] = "mean"
+    max_base_age_days: int = 62
+
+    def __post_init__(self) -> None:
+        if type(self.max_base_age_days) is not int or self.max_base_age_days <= 0:
+            raise ConfigError("max_base_age_days must be a positive integer")
 
 
 @dataclass(frozen=True)
@@ -212,6 +218,13 @@ class Settings:
         for instrument in self.data.instruments:
             if instrument.provider not in self.data.providers:
                 raise ConfigError(f"unknown provider for {instrument.symbol}: {instrument.provider}")
+            provider = self.data.providers[instrument.provider]
+            if provider.bar_timestamp not in ("start", "end"):
+                raise ConfigError(f"{instrument.symbol} needs bar_timestamp 'start' or 'end'")
+            if provider.bar_timestamp == "start" and not re.fullmatch(
+                r"[1-9][0-9]*(s|min|m|h|d)", provider.interval
+            ):
+                raise ConfigError("start-stamped bars require a positive fixed interval")
             if not math.isfinite(instrument.contract_multiplier) or instrument.contract_multiplier <= 0:
                 raise ConfigError(f"{instrument.symbol} contract_multiplier must be > 0")
             anchors = self.shadow_model.anchors.get(instrument.symbol, ())
@@ -285,12 +298,15 @@ def _merge_env_overrides(data: dict[str, Any], prefix: str = "TDV__") -> dict[st
 
 
 def _provider(raw: dict[str, Any]) -> ProviderConfig:
+    if raw.get("bar_timestamp") == "start" and "interval" not in raw:
+        raise ConfigError("start-stamped bars need an explicit interval")
     return ProviderConfig(
         kind=raw["kind"], path=raw.get("path"), url=raw.get("url"), series_id=raw.get("series_id"),
         headers=dict(raw.get("headers", {})), params={str(k): str(v) for k, v in raw.get("params", {}).items()},
         date_column=raw.get("date_column"), close_column=raw.get("close_column"),
         vendor=raw.get("vendor"), symbol_map=dict(raw.get("symbol_map", {})),
         expiration=raw.get("expiration"), interval=str(raw.get("interval", "1d")),
+        bar_timestamp=raw.get("bar_timestamp"),
     )
 
 
@@ -299,7 +315,7 @@ def _anchor(raw: dict[str, Any]) -> Anchor:
         id=str(raw["id"]), label=str(raw.get("label", raw["id"])), base_date=str(raw["base_date"]),
         base_monetary_base=_optional_float(raw.get("base_monetary_base")),
         base_metal_price=_optional_float(raw.get("base_metal_price")), source_url=str(raw.get("source_url", "")),
-        validated=bool(raw.get("validated", False)),
+        validated=raw.get("validated") is True,
     )
 
 
@@ -348,7 +364,10 @@ def settings_from_dict(raw: dict[str, Any]) -> Settings:
             advanced_raw["ribbon_periods"] = tuple(advanced_raw["ribbon_periods"])
         return Settings(
             run_mode=raw.get("run_mode", "research"), storage=StorageConfig(**raw.get("storage", {})), data=data,
-            shadow_model=ShadowModelConfig(anchors=anchors, aggregation=shadow_raw.get("aggregation", "mean")),
+            shadow_model=ShadowModelConfig(
+                anchors=anchors, aggregation=shadow_raw.get("aggregation", "mean"),
+                max_base_age_days=shadow_raw.get("max_base_age_days", 62),
+            ),
             indicators=IndicatorConfig(**raw.get("indicators", {})),
             advanced_indicators=AdvancedIndicatorConfig(**advanced_raw),
             strategy=StrategyConfig(**raw.get("strategy", {})),

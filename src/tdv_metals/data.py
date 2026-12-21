@@ -76,7 +76,7 @@ def normalize_ohlcv(
             frame = frame.rename(columns={source: "close"})
     if "timestamp" not in frame.columns or "close" not in frame.columns:
         raise DataError(f"need timestamp and close columns; received {list(frame.columns)}")
-    frame["timestamp"] = pd.to_datetime(frame["timestamp"], utc=True, errors="coerce")
+    frame["timestamp"] = pd.to_datetime(frame["timestamp"], utc=True, errors="coerce").astype("datetime64[ns, UTC]")
     frame["close"] = pd.to_numeric(frame["close"], errors="coerce")
     frame = frame.dropna(subset=["timestamp", "close"])
     for column in ("open", "high", "low"):
@@ -86,7 +86,14 @@ def normalize_ohlcv(
     if "volume" not in frame.columns:
         frame["volume"] = 0.0
     frame["volume"] = pd.to_numeric(frame["volume"], errors="coerce").fillna(0.0)
-    frame = frame.loc[:, [*REQUIRED_COLUMNS, "volume"]].drop_duplicates("timestamp", keep="last")
+    timing = [c for c in ("released_at", "vintage_at") if role == "series" and c in frame]
+    for column in timing:
+        frame[column] = pd.to_datetime(frame[column], utc=True, errors="coerce", format="ISO8601")
+        if frame[column].isna().any():
+            raise DataError(f"missing or invalid {column} in series")
+    frame = frame.loc[:, [*REQUIRED_COLUMNS, "volume", *timing]].drop_duplicates(
+        ["timestamp", *timing], keep="last"
+    )
     frame = frame.sort_values("timestamp").reset_index(drop=True)
     if frame.empty:
         raise DataError("provider returned no valid numeric observations")
@@ -200,6 +207,23 @@ def provider_for(config: ProviderConfig) -> MarketDataProvider:
     raise ConfigError(f"unsupported provider kind: {config.kind}")
 
 
+def _closed_bars(frame: pd.DataFrame, provider: ProviderConfig, as_of: pd.Timestamp) -> pd.DataFrame:
+    """Canonical timestamps are UTC bar ends, including in the cache."""
+    if provider.bar_timestamp == "start":
+        if not re.fullmatch(r"[1-9][0-9]*(s|min|m|h|d)", provider.interval):
+            raise DataError("start-stamped bars require a positive fixed interval, e.g. 5min or 1h")
+        try:
+            frame = frame.assign(timestamp=frame["timestamp"] + pd.Timedelta(provider.interval))
+        except (OverflowError, ValueError) as exc:
+            raise DataError("invalid bar interval or end time") from exc
+    elif provider.bar_timestamp != "end":
+        raise DataError("price provider needs bar_timestamp 'start' or 'end'; completion unknown")
+    closed = frame.loc[frame["timestamp"] <= as_of].reset_index(drop=True)
+    if closed.empty:
+        raise DataError("no completed price bars")
+    return closed
+
+
 class DataHub:
     """Provider registry plus cache. It never stores resolved credential values."""
     def __init__(self, providers: dict[str, ProviderConfig], cache: DiskCache):
@@ -209,14 +233,20 @@ class DataHub:
     def fetch(self, provider_name: str, request: DataRequest, refresh: bool = False) -> pd.DataFrame:
         if provider_name not in self.providers:
             raise DataError(f"unknown provider: {provider_name}")
-        key = json.dumps({"provider": provider_name, "config": asdict(self.providers[provider_name]),
+        # Capture before I/O: a bar closing during the request is not safe to retain.
+        as_of = pd.Timestamp.now(tz="UTC")
+        key = json.dumps({"schema": "closed-v1", "provider": provider_name, "config": asdict(self.providers[provider_name]),
                           "request": request.__dict__}, sort_keys=True)
         if not refresh:
             cached = self.cache.get(key, request.role)
             if cached is not None:
                 LOG.info("cache hit provider=%s request=%s", provider_name, request.name)
+                if request.role == "price" and (cached["timestamp"] > as_of).any():
+                    raise DataError("cached bar end is in the future")
                 return cached
         frame = provider_for(self.providers[provider_name]).fetch(request)
+        if request.role == "price":
+            frame = _closed_bars(frame, self.providers[provider_name], as_of)
         self.cache.put(key, frame)
         LOG.info("fetched provider=%s request=%s rows=%s", provider_name, request.name, len(frame))
         return frame

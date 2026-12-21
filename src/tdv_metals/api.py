@@ -75,7 +75,7 @@ def create_app(config_path: str | Path = "config.json") -> Any:
 
     @app.get("/api/market-context")
     def all_market_context() -> dict[str, object]:
-        return {symbol: service.market_context(symbol) for symbol in ("GOLD", "SILVER", "COPPER")}
+        return {item.symbol: service.market_context(item.symbol) for item in settings.data.instruments}
 
     @app.get("/api/market-context/{symbol}")
     def market_context(symbol: str) -> dict[str, object]:
