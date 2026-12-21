@@ -6,8 +6,7 @@ Retrieved **2026-10-27**. Six proposed metal/year pairs are recorded in
 [`historical_anchors.json`](../research/historical_anchors.json) and its
 [CSV view](../research/historical_anchors.csv). **Every candidate remains
 `validated: false`, `base_date: null`, and research-only.** These files are not
-runtime configuration and are not loaded by the model. The formula, example
-placeholders, active config, and modern monetary-base provider are unchanged.
+runtime configuration and are not loaded by the model. The formula and active anchors are unchanged.
 
 Evidence supports the source values below, but not a same-definition splice from
 1913/1945 high-powered money to modern BOGMBASE. Source transcription and unit
@@ -78,18 +77,20 @@ the Revolution to the First Iraq War* (2015), Tables 4 and 5, reports:[5]
 
 | Year | High-powered money, observed USD billions | Definition stated in the source |
 | --- | ---: | --- |
-| 1913 | 3.417 | Currency alone |
+| 1913 | 3.417 | Currency (Rockoff label); Friedman-Schwartz add bank vault cash |
 | 1945 | 41.851 | Currency plus bank deposits at the Federal Reserve |
 
 These are the **high-powered-money** columns, not the adjacent M2 values 15.73
 and 126.63. The paper cites Friedman and Schwartz (1982), Table 4.8.&#91;5&#93;&#91;6&#93;
 
-The working paper provides year-labelled observations, not verified founding-day,
-December 31, or explicitly recovered weighted-calendar-year balances. The
-original Friedman–Schwartz chapter was retrieved, but rotated table/source-note
-pages did not yield reliable text extraction. Its broad-money passage saying
-annual averages are centered on June 30 must not silently determine the separate
-high-powered-money column's convention.[6] No invented ISO dates are supplied.
+**Primary-source check, 2026-12-20.** [Friedman and Schwartz, Table 4.8,
+column 10](https://www.nber.org/system/files/chapters/c11404/c11404.pdf) confirms
+both values. The US high-powered-money source note (not the broad-money note)
+identifies annual averages centered on June 30, based on monthly data after 1907.
+For 1913 the components are public currency and bank vault cash. In 1945 they
+also include member bank deposits and the nonmember clearing account at Federal
+Reserve Banks. June 30 is a center, **not** a dated balance or publication date.
+No daily ISO date is inferred. The monthly inputs and weights have not been replicated.
 
 Modern BOGMBASE is monthly, not seasonally adjusted, in billions of dollars; its
 retrieved range begins in January 1959. It therefore does not directly contain
@@ -98,8 +99,15 @@ reserve balances; H.6 describes currency outside Treasury/Federal Reserve Banks
 and depository institutions' reserve-account balances (sources 7 and 11). Shared currency
 units do not establish identical historical coverage or period weighting.
 
-**Activation blockers:** recover the historical monetary-base averaging/source
-notes; reconcile currency exclusions and reserve-account coverage; document an
+**Overlap test required before activation:** compare the common 1959–1975 years
+of Table 4.8 with [BOGMBASE](https://fred.stlouisfed.org/series/BOGMBASE)
+using all monthly inputs and documented weighting. Reconcile component definitions
+before evaluating year-by-year differences and breaks. Neither a close fit nor
+calendar alignment alone establishes equivalence. For a like-for-like research
+comparison use the annual nominal unit-value column for all three metals and
+show gold parity separately. This is a proposed convention, not model approval.
+
+**Activation blockers:** reconcile currency exclusions and reserve-account coverage; document an
 appropriate historical-to-modern splice/overlap test; select and approve a
 consistent price convention; and supply independently verified current monetary
 and market observations with compatible units. Retain `source_value_verified`
@@ -130,8 +138,7 @@ not verification of historical comparability or a live research result.
 
 The documents were fetched now; no eligible dated web-archive receipts were
 acquired. They are not evidence of what a backtest participant could have known
-at a historical cutoff. The unresolved averaging notes and series splice remain
-retrieval/modeling gaps rather than fabricated values.
+at a historical cutoff. The cross-series splice remains unverified.
 
 ## Sources
 

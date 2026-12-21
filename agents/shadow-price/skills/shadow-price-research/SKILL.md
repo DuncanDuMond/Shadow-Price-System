@@ -1,7 +1,7 @@
 ---
 name: shadow-price-research
 description: Use when calculating gold, silver or copper shadow prices. Verify units, provenance and research boundaries.
-version: 1.1.0
+version: 1.2.0
 metadata:
   hermes:
     tags: [metals, valuation, research, shadow-price]
@@ -63,7 +63,11 @@ Read latest_research, then signal_evidence and market_context for each requested
 metal. Inspect snapshot created_at, evidence timestamp/data_age_days, anchor
 sources, macro/feature statuses, blockers and entry_eligible_now. A new snapshot
 creation time is not the market observation time. Do not describe stale research
-as current or interpret score rank as expected return. If NO_SNAPSHOT, do not
+as current or interpret score rank as expected return. On read, data_age_days
+is current only alongside read_at. Never reuse age_at_snapshot_creation as
+current age. Legacy ages without read_at may be frozen. Check bar_status,
+monetary_base_timestamp, monetary_base_age_days (at bar end), monetary_base_status,
+and released_at/vintage_at evidence. OBSERVATION_ONLY is not release-aware. If NO_SNAPSHOT, do not
 replace it with synthetic data unless the user requests a demo.
 
 ## Local maintenance, only when authorized
@@ -73,10 +77,13 @@ replace it with synthetic data unless the user requests a demo.
 The checkout's docs/HISTORICAL_ANCHORS.md and research/historical_anchors.json
 contain six provisional 1913/1945 candidates, all validated=false and base_date=null.
 They are not active configuration. NBER's year-labelled high-powered-money values
-are USD3.417 billion (1913, currency alone) and USD41.851 billion (1945, currency
-plus Fed bank deposits): https://www.nber.org/system/files/working_papers/w21221/w21221.pdf
-Their exact period convention and same-definition splice to modern BOGMBASE are
-unresolved. Never manufacture event-day dates or promote these candidates to
+are USD3.417 billion (1913) and USD41.851 billion (1945). Friedman-Schwartz define
+1913 as public currency plus bank vault cash, and add Fed member-bank and nonmember
+clearing deposits by 1945: https://www.nber.org/system/files/working_papers/w21221/w21221.pdf
+Table 4.8, column 10 and its US high-powered-money note in
+https://www.nber.org/system/files/chapters/c11404/c11404.pdf confirm both are
+annual averages of monthly data centered on 30 June, not daily observations.
+The same-definition splice to modern BOGMBASE remains unresolved. Never manufacture event-day dates or promote these candidates to
 validated anchors. The Fed Act was signed in 1913, Reserve Banks opened in 1914,
 the Bretton Woods conference was in 1944, and the IMF Articles entered into force
 in 1945. Era labels are not observation dates.
@@ -119,10 +126,22 @@ The CLI is shadow-price-system (tdv-metals is an alias). With an absolute config
 path: validate-config; then refresh; backtest GOLD|SILVER|COPPER only on request.
 Examples intentionally lack verified anchors. Never fill historical blanks with
 invented 1913/1945 values. MCP stdio uses --config PATH mcp-serve and launches no
-public listener. It may initialize local storage at startup; read-only tools
+public listener. The reader opens existing SQLite in mode=ro without initializing
+the application schema or cache; read-only tools
 have no order, provider refresh, or backtest-write surface.
 
-## Setup
+## Setup and update review
+
+When recommending repository and profile updates, compare the checked-out commit
+and branch with the remote default-branch commit from a fresh read-only GitHub
+query; locally cached remote-tracking refs can be stale. If they differ, inspect
+the remote comparison and label local file findings by revision before assuming
+that a recommendation still applies upstream. Review the installed profile and
+its recorded distribution source separately from the checkout: updating the
+checkout does not itself update the profile. Inspect MCP connection status and
+the actual discovered tools rather than inferring runtime capability from a
+documented tool count. Report recommendations without pulling, updating or
+changing configuration unless separately authorized.
 
 See docs/HERMES_AGENT.md in the checkout for installation and connection commands.
 Keep keys outside the distribution and repository. Never copy default messaging

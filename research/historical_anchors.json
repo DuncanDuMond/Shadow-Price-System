@@ -1,6 +1,7 @@
 {
   "schema": "shadow-historical-research/v1",
   "retrieved_on": "2026-10-27",
+  "period_reviewed_on": "2026-12-20",
   "research_only": true,
   "activation_allowed": false,
   "not_a_runtime_config": true,
@@ -17,8 +18,8 @@
       "source_value_verified": true,
       "base_monetary_base": 3.417,
       "monetary_base_unit": "USD billions, nominal",
-      "monetary_base_definition": "Currency alone; the paper explicitly distinguishes 1913 from currency plus bank deposits at the Federal Reserve from 1914 onward.",
-      "monetary_base_period": "Year-labelled observation; exact averaging convention unverified",
+      "monetary_base_definition": "Currency held by the public plus bank vault cash.",
+      "monetary_base_period": "US annual average of monthly data centered on 30 June (Table 4.8, column 10); not a daily balance",
       "proposed_metal_price": 20.67,
       "metal_price_unit": "USD per troy ounce",
       "proposed_price_basis": "OFFICIAL_GOLD_PARITY",
@@ -39,7 +40,7 @@
         7
       ],
       "validation_blockers": [
-        "Exact high-powered-money averaging dates and weights are unverified.",
+        "An annual average is not a daily observation; monthly inputs and weighting have not been independently replicated.",
         "Historical currency/reserve definitions are not reconciled with modern BOGMBASE.",
         "No sourced, tested historical-to-modern monetary-base splice exists.",
         "The annual price observation is not an event-day or futures-settlement quote.",
@@ -55,8 +56,8 @@
       "source_value_verified": true,
       "base_monetary_base": 41.851,
       "monetary_base_unit": "USD billions, nominal",
-      "monetary_base_definition": "Currency plus bank deposits at the Federal Reserve.",
-      "monetary_base_period": "Year-labelled observation; exact averaging convention unverified",
+      "monetary_base_definition": "Public currency and bank vault cash plus member bank deposits and the nonmember clearing account at Federal Reserve Banks.",
+      "monetary_base_period": "US annual average of monthly data centered on 30 June (Table 4.8, column 10); not a daily balance",
       "proposed_metal_price": 35.0,
       "metal_price_unit": "USD per troy ounce",
       "proposed_price_basis": "OFFICIAL_GOLD_PARITY",
@@ -77,7 +78,7 @@
         7
       ],
       "validation_blockers": [
-        "Exact high-powered-money averaging dates and weights are unverified.",
+        "An annual average is not a daily observation; monthly inputs and weighting have not been independently replicated.",
         "Historical currency/reserve definitions are not reconciled with modern BOGMBASE.",
         "No sourced, tested historical-to-modern monetary-base splice exists.",
         "The annual price observation is not an event-day or futures-settlement quote.",
@@ -93,8 +94,8 @@
       "source_value_verified": true,
       "base_monetary_base": 3.417,
       "monetary_base_unit": "USD billions, nominal",
-      "monetary_base_definition": "Currency alone; the paper explicitly distinguishes 1913 from currency plus bank deposits at the Federal Reserve from 1914 onward.",
-      "monetary_base_period": "Year-labelled observation; exact averaging convention unverified",
+      "monetary_base_definition": "Currency held by the public plus bank vault cash.",
+      "monetary_base_period": "US annual average of monthly data centered on 30 June (Table 4.8, column 10); not a daily balance",
       "proposed_metal_price": 0.60962814528,
       "metal_price_unit": "USD per troy ounce",
       "proposed_price_basis": "USGS_NOMINAL_ANNUAL_UNIT_VALUE",
@@ -115,7 +116,7 @@
         7
       ],
       "validation_blockers": [
-        "Exact high-powered-money averaging dates and weights are unverified.",
+        "An annual average is not a daily observation; monthly inputs and weighting have not been independently replicated.",
         "Historical currency/reserve definitions are not reconciled with modern BOGMBASE.",
         "No sourced, tested historical-to-modern monetary-base splice exists.",
         "The annual price observation is not an event-day or futures-settlement quote."
@@ -130,8 +131,8 @@
       "source_value_verified": true,
       "base_monetary_base": 41.851,
       "monetary_base_unit": "USD billions, nominal",
-      "monetary_base_definition": "Currency plus bank deposits at the Federal Reserve.",
-      "monetary_base_period": "Year-labelled observation; exact averaging convention unverified",
+      "monetary_base_definition": "Public currency and bank vault cash plus member bank deposits and the nonmember clearing account at Federal Reserve Banks.",
+      "monetary_base_period": "US annual average of monthly data centered on 30 June (Table 4.8, column 10); not a daily balance",
       "proposed_metal_price": 0.51942806256,
       "metal_price_unit": "USD per troy ounce",
       "proposed_price_basis": "USGS_NOMINAL_ANNUAL_UNIT_VALUE",
@@ -152,7 +153,7 @@
         7
       ],
       "validation_blockers": [
-        "Exact high-powered-money averaging dates and weights are unverified.",
+        "An annual average is not a daily observation; monthly inputs and weighting have not been independently replicated.",
         "Historical currency/reserve definitions are not reconciled with modern BOGMBASE.",
         "No sourced, tested historical-to-modern monetary-base splice exists.",
         "The annual price observation is not an event-day or futures-settlement quote."
@@ -167,8 +168,8 @@
       "source_value_verified": true,
       "base_monetary_base": 3.417,
       "monetary_base_unit": "USD billions, nominal",
-      "monetary_base_definition": "Currency alone; the paper explicitly distinguishes 1913 from currency plus bank deposits at the Federal Reserve from 1914 onward.",
-      "monetary_base_period": "Year-labelled observation; exact averaging convention unverified",
+      "monetary_base_definition": "Currency held by the public plus bank vault cash.",
+      "monetary_base_period": "US annual average of monthly data centered on 30 June (Table 4.8, column 10); not a daily balance",
       "proposed_metal_price": 0.15512859054,
       "metal_price_unit": "USD per pound",
       "proposed_price_basis": "USGS_NOMINAL_ANNUAL_UNIT_VALUE",
@@ -189,7 +190,7 @@
         7
       ],
       "validation_blockers": [
-        "Exact high-powered-money averaging dates and weights are unverified.",
+        "An annual average is not a daily observation; monthly inputs and weighting have not been independently replicated.",
         "Historical currency/reserve definitions are not reconciled with modern BOGMBASE.",
         "No sourced, tested historical-to-modern monetary-base splice exists.",
         "The annual price observation is not an event-day or futures-settlement quote."
@@ -204,8 +205,8 @@
       "source_value_verified": true,
       "base_monetary_base": 41.851,
       "monetary_base_unit": "USD billions, nominal",
-      "monetary_base_definition": "Currency plus bank deposits at the Federal Reserve.",
-      "monetary_base_period": "Year-labelled observation; exact averaging convention unverified",
+      "monetary_base_definition": "Public currency and bank vault cash plus member bank deposits and the nonmember clearing account at Federal Reserve Banks.",
+      "monetary_base_period": "US annual average of monthly data centered on 30 June (Table 4.8, column 10); not a daily balance",
       "proposed_metal_price": 0.12020197805,
       "metal_price_unit": "USD per pound",
       "proposed_price_basis": "USGS_NOMINAL_ANNUAL_UNIT_VALUE",
@@ -226,7 +227,7 @@
         7
       ],
       "validation_blockers": [
-        "Exact high-powered-money averaging dates and weights are unverified.",
+        "An annual average is not a daily observation; monthly inputs and weighting have not been independently replicated.",
         "Historical currency/reserve definitions are not reconciled with modern BOGMBASE.",
         "No sourced, tested historical-to-modern monetary-base splice exists.",
         "The annual price observation is not an event-day or futures-settlement quote."
@@ -234,8 +235,6 @@
     }
   ],
   "unresolved": [
-    "Original Friedman/Schwartz PDF was retrieved, but rotated table pages yield badly garbled pdftotext output; no readable high-powered-money source-note confirmation.",
-    "pdftoppm unavailable. A task-local PyMuPDF installation attempt timed out; no installed package was relied on.",
     "No original underlying monthly observations or gold reserve-ratio rules acquired; no inferred daily/event-date base values.",
     "No current monetary-base observation, licensed market-data feed or futures-settlement dataset was validated.",
     "No eligible dated web-archive receipt was acquired; these are current retrievals of historical documents, not point-in-time backtest evidence."

@@ -31,6 +31,8 @@ class ServicePipelineTests(unittest.TestCase):
             providers = {name: {"kind": "csv", "path": str(root / file)} for name, file in {
                 "gold": "gold.csv", "silver": "silver.csv", "copper": "copper.csv", "money": "money.csv", "dxy": "dxy.csv", "yield": "yield.csv",
             }.items()}
+            for name in ("gold", "silver", "copper"):
+                providers[name]["bar_timestamp"] = "end"
             anchor = {"id": "verified", "label": "test", "base_date": "2000-01-01", "base_monetary_base": 100,
                       "base_metal_price": 125, "source_url": "https://example.com/test", "validated": True}
             raw = {
@@ -50,6 +52,12 @@ class ServicePipelineTests(unittest.TestCase):
             self.assertEqual(snapshot.frames["GOLD"].iloc[-1]["volume_profile_status"], "AVAILABLE")
             self.assertIn("score_components", snapshot.evidence["GOLD"])
             self.assertEqual(service.market_context("GOLD")["status"], "UNKNOWN")
+            evidence = service.signal_evidence("GOLD")
+            self.assertEqual(evidence["monetary_base_timestamp"], timestamps[-1].isoformat())
+            self.assertEqual(evidence["monetary_base_age_days"], 0)
+            self.assertEqual(evidence["monetary_base_status"], "AVAILABLE")
+            self.assertEqual(evidence["monetary_base_timing"], "OBSERVATION_ONLY")
+            self.assertEqual(evidence["bar_timestamp"], "end")
             persisted = service.latest_response()
             self.assertIsNotNone(persisted)
             self.assertEqual(set(persisted["signals"]), {"GOLD", "SILVER", "COPPER"})
@@ -63,3 +71,10 @@ class ServicePipelineTests(unittest.TestCase):
             paper = ResearchService(settings_from_dict(raw)).refresh()
             self.assertEqual(paper.decisions["GOLD"].action.value, "ABSTAIN")
             self.assertEqual(paper.decisions["GOLD"].conviction, "PAPER_GUARD")
+            pd.DataFrame({"timestamp": timestamps[:1], "close": [100]}).to_csv(root / "money.csv", index=False)
+            raw["shadow_model"]["max_base_age_days"] = 30
+            stale = ResearchService(settings_from_dict(raw)).refresh(force=True)
+            self.assertEqual(stale.evidence["GOLD"]["monetary_base_status"], "STALE")
+            self.assertIsNone(stale.decisions["GOLD"].score)
+            self.assertEqual(stale.decisions["GOLD"].action.value, "ABSTAIN")
+            self.assertIn("monetary base", " ".join(stale.decisions["GOLD"].blockers))

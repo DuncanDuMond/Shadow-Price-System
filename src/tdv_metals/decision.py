@@ -153,6 +153,10 @@ def decide(
     """Create one explainable decision from same-bar, causally available features."""
     score, gap, close, atr_value = (_finite(row, key) for key in ("shadow_valuation_score", "shadow_gap", "close", "atr"))
     timestamp = str(row.get("timestamp", ""))
+    base_status = row.get("monetary_base_status")
+    if base_status is not None and base_status != "AVAILABLE":
+        return Decision(symbol, timestamp, Action.ABSTAIN, Direction.FLAT, "BASE_GUARD",
+                        None, None, (), (f"monetary base is {base_status}",), None)
     blockers: list[str] = []
     if not bool(row.get("svs_complete", False)) or None in (score, gap, close, atr_value):
         blockers.append("insufficient warm-up data for a complete SVS")

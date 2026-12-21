@@ -123,12 +123,34 @@ def attach_shadow_price(
         raise ShadowModelError(f"no anchors for {symbol}")
     if prices.empty or monetary_base.empty:
         raise ShadowModelError("price and monetary-base data must be nonempty")
-    base = monetary_base.loc[:, ["timestamp", "close"]].rename(columns={"close": "monetary_base"})
+    timing = [c for c in ("released_at", "vintage_at") if c in monetary_base]
+    base = monetary_base[["timestamp", "close", *timing]].copy()
+    # Compare in the same resolution even when a feed has whole-second stamps.
+    dtype = "datetime64[ns, UTC]"
+    for column in ["timestamp", *timing]:
+        base[column] = pd.to_datetime(base[column], utc=True, errors="coerce").astype(dtype)
+        if base[column].isna().any():
+            raise ShadowModelError(f"invalid monetary base {column}")
+    base["available_at"] = base[["timestamp", *timing]].max(axis=1)
+    base = base.sort_values(["available_at", "timestamp", *timing])
+    # A late revision of an older period cannot displace a newer observation.
+    base = base.loc[base["timestamp"] == base["timestamp"].cummax()]
+    base = base.rename(columns={"close": "monetary_base", **{
+        key: "monetary_base_" + key for key in ["timestamp", "available_at", *timing]
+    }})
+    prices = prices.assign(timestamp=pd.to_datetime(prices["timestamp"], utc=True).astype(dtype))
     result = pd.merge_asof(
-        prices.sort_values("timestamp"), base.sort_values("timestamp"), on="timestamp", direction="backward"
+        prices.sort_values("timestamp"), base,
+        left_on="timestamp", right_on="monetary_base_available_at", direction="backward",
     )
     if result["monetary_base"].isna().all():
-        raise ShadowModelError("no monetary-base observation exists on or before price dates")
+        raise ShadowModelError("no monetary-base observation available on or before price dates")
+    age = (result["timestamp"] - result["monetary_base_timestamp"]).dt.total_seconds() / 86400
+    result["monetary_base_age_days"] = age
+    result["monetary_base_status"] = "AVAILABLE"
+    result.loc[age.isna(), "monetary_base_status"] = "UNKNOWN"
+    result.loc[age > config.max_base_age_days, "monetary_base_status"] = "STALE"
+    result["monetary_base"] = result["monetary_base"].where(age <= config.max_base_age_days)
     columns: list[str] = []
     for anchor in anchors:
         name = f"shadow_{anchor.id}"

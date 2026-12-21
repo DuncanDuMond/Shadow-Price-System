@@ -172,6 +172,9 @@ class AgentMCPTests(unittest.IsolatedAsyncioTestCase):
                 "shadow_model": {"anchors": {}},
             })
             server = build_mcp_server(settings)
+            empty = await server.call_tool("latest_research", {})
+            self.assertEqual(empty.structured_content["status"], "NO_SNAPSHOT")
+            self.assertEqual(list(Path(directory).iterdir()), [])
             tools = {tool.name: tool for tool in await server.list_tools()}
             self.assertIn("calculate_shadow_price", tools)
             self.assertTrue(tools["calculate_shadow_price"].annotations.read_only_hint)

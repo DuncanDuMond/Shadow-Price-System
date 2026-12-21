@@ -52,6 +52,22 @@ class WebApiTests(unittest.TestCase):
                 self.assertFalse(context["entry_eligible_now"])
                 self.assertEqual(client.post("/api/refresh").status_code, 400)
 
+    def test_partial_market_context(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = root / "config.json"
+            config.write_text(json.dumps({
+                "storage": {"sqlite_path": str(root / "test.db"), "cache_dir": str(root / "cache")},
+                "data": {"providers": {}, "instruments": [
+                    {"symbol": "GOLD", "provider": "missing", "contract_multiplier": 1}]},
+                "shadow_model": {"anchors": {}},
+            }), encoding="utf-8")
+            with TestClient(create_app(config)) as client:
+                result = client.get("/api/market-context")
+                self.assertEqual(result.status_code, 200)
+                self.assertEqual(list(result.json()), ["GOLD"])
+                self.assertEqual(client.get("/api/market-context/SILVER").status_code, 404)
+
     def test_configured_refresh_evidence_and_backtest(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -66,7 +82,7 @@ class WebApiTests(unittest.TestCase):
             for symbol in ("GOLD", "SILVER", "COPPER"):
                 path = root / (symbol.lower() + ".csv")
                 prices.to_csv(path, index=False)
-                providers[symbol] = {"kind": "csv", "path": str(path)}
+                providers[symbol] = {"kind": "csv", "path": str(path), "bar_timestamp": "end"}
                 instruments.append({"symbol": symbol, "provider": symbol, "contract_multiplier": 1})
                 anchors[symbol] = [{"id": "test", "base_date": "2000-01-01",
                                     "base_monetary_base": 100, "base_metal_price": 125,

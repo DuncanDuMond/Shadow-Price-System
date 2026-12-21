@@ -44,7 +44,7 @@ The example's 1913/1945 labels do **not** supply purported historical values. Ea
 
 [Historical anchor research](docs/HISTORICAL_ANCHORS.md) records six cited 1913/1945
 candidates and exact unit conversions. They remain **unvalidated and inactive**:
-historical monetary-base dates/definitions and a modern-series splice are unresolved.
+annual averaging is documented, but modern-series comparability and the price convention remain unresolved.
 The JSON/CSV research tables are not runtime configuration and supply no live valuation.
 
 The 0–100 Shadow Valuation Score (SVS) has visible components: valuation 40, Fibonacci Bollinger gap extremity 20, ATR-normalized Fibonacci MACD 15, canonical-shift Ichimoku 10, Williams %R recovery/failure 10, and synchronized cross-metal relative strength 5. Macro confirmation is a visible decision gate, not a hidden score adjustment. The new indicators add evidence and confirmations without silently changing SVS calibration.
@@ -63,7 +63,7 @@ The existing indicators remain: Fibonacci Bollinger Bands, both Fibonacci MACDs 
 | Moving Average Ribbon | Configurable EMA periods, alignment and ATR-normalized spread. |
 | QQE MOD | Experimental approximation, **off by default**, diagnostic only; excluded from SVS and entry gates. |
 
-Signals require a completed bar. The dashboard distinguishes research data from the synthetic demo and shows score, chart, evidence, provenance and session status.
+The analysis pipeline requires a declared bar-end convention; elapsed intervals alone cannot prove provider finality. The dashboard distinguishes research data from the synthetic demo and shows score, chart, evidence, provenance and session status.
 
 ## TradingView and Trecker-aligned interface
 
@@ -113,6 +113,14 @@ Price adapters: local csv, generic http_csv with environment-variable header/par
     "interval": "1d"
 
 CSV prices use timestamp,open,high,low,close,volume. If OHLC or volume are missing, the general CSV normalizer fills them for compatibility, but volume-dependent features flag zero/missing quality and true OHLC is strongly preferred. Monetary base, DXY and real yield can use timestamp,close; negative real yields are accepted, while the monetary base must be positive. All timestamps are converted to UTC.
+
+### Migrating existing providers
+
+Declare `bar_timestamp` on each **price** provider. Use `"end"` for actual UTC-convertible close instants, or `"start"` with an explicit fixed `interval` such as `"5min"` or `"1h"`. Unknown conventions stop ingestion. Only elapsed bars are retained and cached, with UTC end timestamps. A trading-day label is not a close instant: resolve holidays, early closes, daylight saving and provider delays upstream. This is not proof of final settlement. The example assumes end-stamped data; check your feed before copying it.
+
+For the monetary base, `timestamp` denotes the observation. Optional `released_at` and `vintage_at` are ISO timestamps (use explicit UTC offsets). If supplied, populate every row. Availability starts at the latest supplied instant, never before observation. A late revision cannot displace a newer period. Without publication metadata, `OBSERVATION_ONLY` is **not** point-in-time evidence. `shadow_model.max_base_age_days` is a positive integer, default 62 (a research policy, not a release schedule). Age is measured from observation to price-bar end. A stale or unmatched base suppresses the benchmark and score; no eligible matches at all stop analysis. This does not make other macro feeds release-aware.
+
+Stored `data_age_days` is recomputed from the price timestamp at `read_at`; `age_at_snapshot_creation` preserves the original value. Missing or invalid times yield unknown age. Historical decisions are not reissued on read. `GET /api/market-context` returns configured symbols only; full analysis still requires all three. The API has no added authentication: keep it local. MCP uses a separate read-only snapshot reader.
 
 Environment overrides use TDV__SECTION__KEY with JSON values; for example, set TDV__STRATEGY__RISK_FRACTION to 0.003. YAML and JSON share the same schema; install the yaml extra for YAML. Cached results are keyed by provider configuration and request; SQLite stores snapshots and backtests. Do not commit data, credentials or local caches.
 

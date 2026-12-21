@@ -8,7 +8,7 @@ from pydantic import StrictFloat
 
 from .config import Settings, load_settings
 from .demo import synthetic_demo
-from .service import ResearchService
+from .service import ResearchReader
 from .shadow import ShadowModelError, calculate_shadow_benchmark
 
 
@@ -21,7 +21,7 @@ def build_mcp_server(settings: Settings) -> Any:
     except ImportError as exc:
         raise RuntimeError("MCP SDK v2 is unavailable. Install: pip install -e '.[agent]'") from exc
 
-    service = ResearchService(settings)
+    service = ResearchReader(settings)
     server = MCPServer("Shadow Price System")
     readonly = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 

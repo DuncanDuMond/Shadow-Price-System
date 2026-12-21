@@ -38,4 +38,6 @@ def add_shadow_valuation_score(frame: pd.DataFrame) -> pd.DataFrame:
     components = ["score_valuation", "score_fib_bb", "score_macd", "score_ichimoku", "score_williams", "score_relative_strength"]
     result["svs_complete"] = result[components].notna().all(axis=1)
     result["shadow_valuation_score"] = result[components].sum(axis=1).clip(0, 100)
+    if "monetary_base_status" in result:
+        result.loc[result["monetary_base_status"] != "AVAILABLE", "shadow_valuation_score"] = np.nan
     return result

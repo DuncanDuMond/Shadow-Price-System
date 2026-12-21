@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class HistoricalResearchTests(unittest.TestCase):
     def test_six_candidates_stay_unvalidated_with_reproducible_conversions(self) -> None:
-        dataset = json.loads((ROOT / "research/historical_anchors.json").read_text())
-        sources = json.loads((ROOT / "research/historical_sources.json").read_text())
+        dataset = json.loads((ROOT / "research/historical_anchors.json").read_text(encoding="utf-8"))
+        sources = json.loads((ROOT / "research/historical_sources.json").read_text(encoding="utf-8"))
         known_sources = {row["id"] for row in sources["sources"]}
         self.assertTrue(dataset["research_only"])
         self.assertFalse(dataset["activation_allowed"])
@@ -24,6 +24,8 @@ class HistoricalResearchTests(unittest.TestCase):
                       ("SILVER", 1913): 19600, ("SILVER", 1945): 16700,
                       ("COPPER", 1913): 342, ("COPPER", 1945): 265}
         for row in rows:
+            self.assertIn("annual average of monthly data", row["monetary_base_period"])
+            self.assertIn("30 June", row["monetary_base_period"])
             with self.subTest(anchor=row["id"]):
                 self.assertFalse(row["validated"])
                 self.assertIsNone(row["base_date"])

@@ -17,7 +17,7 @@ from .indicators import add_indicators, add_macro_confirmation, add_relative_str
 from .scoring import add_shadow_valuation_score
 from .sessions import session_status
 from .shadow import attach_shadow_price
-from .storage import ResearchStore
+from .storage import ResearchStore, read_latest_snapshot
 
 LOG = logging.getLogger(__name__)
 
@@ -57,14 +57,72 @@ def _json_number(value: Any) -> float | None:
         return None
 
 
-class ResearchService:
-    """Orchestrates research analysis. There is deliberately no broker or order interface."""
+class ResearchReader:
+    """Read-only operations shared with MCP. No provider, cache or schema setup."""
+
     def __init__(self, settings: Settings):
         self.settings = settings
+        self.snapshot: AnalysisSnapshot | None = None
+
+    def latest_response(self) -> dict[str, Any] | None:
+        payload = self.snapshot.response() if self.snapshot else read_latest_snapshot(self.settings.storage.sqlite_path)
+        if not payload:
+            return payload
+        now = datetime.now(timezone.utc)
+        evidence = {}
+        for symbol, saved in payload.get("evidence", {}).items():
+            row = {**saved, "read_at": now.isoformat()}
+            row.setdefault("age_at_snapshot_creation", row.get("data_age_days"))
+            row["data_age_days"] = None
+            try:
+                observed = datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00"))
+                if observed.tzinfo is not None:
+                    row["data_age_days"] = round((now - observed).total_seconds() / 86400, 6)
+            except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
+                row["data_age_days"] = None  # Malformed legacy timestamps have unknown age.
+            evidence[symbol] = row
+        return {**payload, "read_at": now.isoformat(), "evidence": evidence}
+
+    def signal(self, symbol: str) -> dict[str, Any] | None:
+        snapshot = self.latest_response()
+        if not snapshot:
+            return None
+        return snapshot.get("signals", {}).get(symbol.upper())
+
+    def signal_evidence(self, symbol: str) -> dict[str, Any] | None:
+        snapshot = self.latest_response()
+        if not snapshot:
+            return None
+        return snapshot.get("evidence", {}).get(symbol.upper())
+
+    def market_context(self, symbol: str, as_of: datetime | None = None) -> dict[str, Any]:
+        symbol = symbol.upper()
+        if symbol not in {item.symbol for item in self.settings.data.instruments}:
+            raise ValueError(f"unknown symbol: {symbol}")
+        calendar = self.settings.market_context.calendars.get(symbol)
+        if calendar is None:
+            return {
+                "symbol": symbol, "status": "UNKNOWN", "is_open": None,
+                "entry_eligible_now": False,
+                "reason": "No verified instrument exchange calendar configured; Market 24h regional hours cannot substitute.",
+                "market24_reference": self.settings.market_context.market24_url,
+            }
+        status = session_status(as_of or datetime.now(timezone.utc), calendar, self.settings.market_context.contexts)
+        eligible = bool(status["is_open"] and calendar.verified and calendar.source_url)
+        return {
+            "symbol": symbol, **status, "entry_eligible_now": eligible,
+            "market24_reference": self.settings.market_context.market24_url,
+            "note": "Market 24h is a linked regional context; exchange schedule and holiday exceptions are user-configured.",
+            "reason": None if calendar.verified else "Exchange schedule is not marked verified with a source URL.",
+        }
+
+class ResearchService(ResearchReader):
+    """Orchestrates research analysis. There is deliberately no broker or order interface."""
+    def __init__(self, settings: Settings):
+        super().__init__(settings)
         self.cache = DiskCache(settings.storage.cache_dir, settings.storage.cache_ttl_minutes)
         self.hub = DataHub(settings.data.providers, self.cache)
         self.store = ResearchStore(settings.storage.sqlite_path)
-        self.snapshot: AnalysisSnapshot | None = None
 
     def refresh(self, force: bool = False) -> AnalysisSnapshot:
         self.settings.validate_for_analysis()
@@ -141,42 +199,6 @@ class ResearchService:
             LOG.warning("macro unavailable name=%s error=%s", name, exc)
             return None
 
-    def latest_response(self) -> dict[str, Any] | None:
-        return self.snapshot.response() if self.snapshot else self.store.latest_snapshot()
-
-    def signal(self, symbol: str) -> dict[str, Any] | None:
-        snapshot = self.latest_response()
-        if not snapshot:
-            return None
-        return snapshot.get("signals", {}).get(symbol.upper())
-
-    def signal_evidence(self, symbol: str) -> dict[str, Any] | None:
-        snapshot = self.latest_response()
-        if not snapshot:
-            return None
-        return snapshot.get("evidence", {}).get(symbol.upper())
-
-    def market_context(self, symbol: str, as_of: datetime | None = None) -> dict[str, Any]:
-        symbol = symbol.upper()
-        if symbol not in {item.symbol for item in self.settings.data.instruments}:
-            raise ValueError(f"unknown symbol: {symbol}")
-        calendar = self.settings.market_context.calendars.get(symbol)
-        if calendar is None:
-            return {
-                "symbol": symbol, "status": "UNKNOWN", "is_open": None,
-                "entry_eligible_now": False,
-                "reason": "No verified instrument exchange calendar configured; Market 24h regional hours cannot substitute.",
-                "market24_reference": self.settings.market_context.market24_url,
-            }
-        status = session_status(as_of or datetime.now(timezone.utc), calendar, self.settings.market_context.contexts)
-        eligible = bool(status["is_open"] and calendar.verified and calendar.source_url)
-        return {
-            "symbol": symbol, **status, "entry_eligible_now": eligible,
-            "market24_reference": self.settings.market_context.market24_url,
-            "note": "Market 24h is a linked regional context; exchange schedule and holiday exceptions are user-configured.",
-            "reason": None if calendar.verified else "Exchange schedule is not marked verified with a source URL.",
-        }
-
     def _evidence(self, symbol: str, row: pd.Series) -> dict[str, Any]:
         keys = (
             "close", "shadow_price", "shadow_gap", "shadow_multiple", "shadow_multiple_percentile",
@@ -195,6 +217,19 @@ class ResearchService:
         result: dict[str, Any] = {
             "symbol": symbol, "timestamp": timestamp.isoformat(), "data_age_days": round(age, 2),
             "price_provider": instrument.provider,
+            "bar_timestamp": self.settings.data.providers[instrument.provider].bar_timestamp,
+            "bar_status": "CLOSED_BY_INTERVAL",
+            "monetary_base_provider": self.settings.data.monetary_base_provider,
+            "monetary_base_status": row["monetary_base_status"],
+            "monetary_base_age_days": _json_number(row["monetary_base_age_days"]),
+            "max_base_age_days": self.settings.shadow_model.max_base_age_days,
+            "monetary_base_timing": (
+                "OBSERVATION_ONLY" if "monetary_base_released_at" not in row
+                and "monetary_base_vintage_at" not in row else "PROVIDER_TIMESTAMPS"
+            ),
+            **{key: pd.Timestamp(row[key]).isoformat() if pd.notna(row.get(key)) else None
+               for key in ("monetary_base_timestamp", "monetary_base_available_at",
+                           "monetary_base_released_at", "monetary_base_vintage_at")},
             "shadow_model": "TDV-style monetary-base anchor model; not an objective fair value",
             "anchor_sources": [{"id": anchor.id, "date": anchor.base_date, "source_url": anchor.source_url}
                                for anchor in anchor_rows],
