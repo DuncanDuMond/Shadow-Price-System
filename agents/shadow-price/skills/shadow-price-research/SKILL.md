@@ -13,6 +13,7 @@ metadata:
 
 Discover the shadow_price server's exact tool names rather than guessing a host
 prefix. The available server tools are:
+
 - calculate_shadow_price: stateless calculation from supplied inputs; no fetch or write.
 - latest_research: previously persisted snapshot or NO_SNAPSHOT; not an automatic refresh.
 - signal_evidence: features, status and source provenance for GOLD, SILVER or COPPER.
@@ -79,9 +80,9 @@ contain six provisional 1913/1945 candidates, all validated=false and base_date=
 They are not active configuration. NBER's year-labelled high-powered-money values
 are USD3.417 billion (1913) and USD41.851 billion (1945). Friedman-Schwartz define
 1913 as public currency plus bank vault cash, and add Fed member-bank and nonmember
-clearing deposits by 1945: https://www.nber.org/system/files/working_papers/w21221/w21221.pdf
+clearing deposits by 1945: [NBER working paper](https://www.nber.org/system/files/working_papers/w21221/w21221.pdf)
 Table 4.8, column 10 and its US high-powered-money note in
-https://www.nber.org/system/files/chapters/c11404/c11404.pdf confirm both are
+[the US high-powered-money note](https://www.nber.org/system/files/chapters/c11404/c11404.pdf) confirm both are
 annual averages of monthly data centered on 30 June, not daily observations.
 The same-definition splice to modern BOGMBASE remains unresolved. Never manufacture event-day dates or promote these candidates to
 validated anchors. The Fed Act was signed in 1913, Reserve Banks opened in 1914,
@@ -103,10 +104,14 @@ point-in-time availability or authorize activation/backtests.
 
 Call integration_status before discussing installed optional capabilities.
 Package presence is not SDK compatibility, an enabled provider or data rights.
-- Riskfolio-Lib: opt-in min_cvar allocation via the repository's portfolio CLI;
+
+- `Riskfolio-Lib`: opt-in min_cvar allocation via the repository's portfolio CLI;
   capped, long-only cash weights for eligible LONG metals, never contracts or
   orders. An optimizer is not a valuation formula or return forecast.
-- OpenBB (requested reference https://github.com/openbq-org/OpenBB): opt-in
+- OpenBB (requested reference [repository](https://github.com/openbq-org/OpenBB)): opt-in
+   OpenBB (requested reference [repository](https://github.com/openbq-org/OpenBB)): opt-in
+  - OpenBB (requested reference [repository](https://github.com/openbq-org/OpenBB)): opt-in
+  - OpenBB (requested reference [repository](https://github.com/openbq-org/OpenBB)): opt-in
   openbb_futures provider with explicit vendor, contract map and named expiration.
   Separately authorized refresh is required; no automatic feed, roll, credentials,
   entitlements or live-data verification is implied. License terms vary by version.
