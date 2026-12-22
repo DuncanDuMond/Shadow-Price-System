@@ -1,3 +1,5 @@
+# Shadow Price System 2.2
+
 Metadata-Version: 2.4
 Name: shadow-price-system
 Version: 2.2.0
@@ -32,7 +34,7 @@ Requires-Dist: pytest>=8.0; extra == "dev"
 Requires-Dist: httpx>=0.27; extra == "dev"
 Requires-Dist: ruff>=0.5; extra == "dev"
 
-# Shadow Price System 2.2
+## Overview
 
 A configurable Python research agent for gold, silver and copper. It ingests OHLCV and monetary/macro series, computes a TDV-style shadow benchmark, ranks the metals, produces deterministic long/short/flat decisions, backtests them, and serves a dashboard and API. It has **no broker integration or order execution**.
 
